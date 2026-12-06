@@ -25,6 +25,7 @@ app.use(
 
 app.use(express.json({ limit: '10kb' }));
 
+app.get('/', (_req, res) => res.json({ name: 'Quest Board API', health: '/health', quests: '/quests' }));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.use('/quests', questsRouter);
 
