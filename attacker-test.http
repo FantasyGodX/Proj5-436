@@ -1,0 +1,74 @@
+### Fill these in. Use the REST Client extension in VS Code, or copy the requests into curl.
+@api = http://localhost:3001
+@supabase = https://YOUR-PROJECT.supabase.co
+@publishable = YOUR_PUBLISHABLE_KEY
+# Two accounts. Get tokens by logging in on the site and copying access_token from
+# DevTools > Application > Local Storage (sb-...-auth-token), or sign in via Supabase REST.
+@tokenA = PASTE_TOKEN_FOR_USER_A
+@tokenB = PASTE_TOKEN_FOR_USER_B
+# A quest id that belongs to user A
+@questOfA = PASTE_A_QUEST_ID
+
+### 1. No token -> expect 401
+POST {{api}}/quests
+Content-Type: application/json
+
+{"title":"sneaky"}
+
+### 2. Made-up token -> expect 401 (never 2xx, never 500)
+POST {{api}}/quests
+Authorization: Bearer not.a.real.token
+Content-Type: application/json
+
+{"title":"sneaky"}
+
+### 3. B edits A's quest through the API -> expect 404, row unchanged
+PATCH {{api}}/quests/{{questOfA}}
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{"title":"hacked by B"}
+
+### 4. B deletes A's quest through the API -> expect 404, row still exists
+DELETE {{api}}/quests/{{questOfA}}
+Authorization: Bearer {{tokenB}}
+
+### 5. B forges the owner in the body -> expect row owned by B, not A
+POST {{api}}/quests
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{"title":"forged","user_id":"00000000-0000-0000-0000-000000000000"}
+
+### 6. Side door: B edits A's quest straight at Supabase -> expect [] (0 rows changed)
+PATCH {{supabase}}/rest/v1/quests?id=eq.{{questOfA}}
+apikey: {{publishable}}
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+Prefer: return=representation
+
+{"title":"hacked by B via side door"}
+
+### 7. Side door: B deletes A's quest -> expect [] (0 rows deleted)
+DELETE {{supabase}}/rest/v1/quests?id=eq.{{questOfA}}
+apikey: {{publishable}}
+Authorization: Bearer {{tokenB}}
+Prefer: return=representation
+
+### 8. Side door: stranger (no login) inserts -> expect 401/403 error
+POST {{supabase}}/rest/v1/quests
+apikey: {{publishable}}
+Content-Type: application/json
+
+{"title":"stranger","user_id":"00000000-0000-0000-0000-000000000000"}
+
+### 9. Side door: B inserts a row owned by A -> expect 403 (RLS with check)
+POST {{supabase}}/rest/v1/quests
+apikey: {{publishable}}
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{"title":"impersonation","user_id":"PASTE_USER_A_ID"}
+
+### 10. Reading is public by design -> expect 200 with no token
+GET {{api}}/quests
