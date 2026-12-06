@@ -3,8 +3,8 @@
 A guild quest board. Adventurers sign up, post quests, and move their own quests
 from open to claimed to done. CSC 436 Project 5 (Full-Stack Integration), **Track A: Row Level Security**.
 
-- **Live site:** _add after deploy_
-- **Live API:** _add after deploy_ (health check: `/health`)
+- **Live site:** https://quest-board-site-omega.vercel.app
+- **Live API:** https://quest-board-api-three.vercel.app (health check: `/health`)
 
 ## Is reading public or private?
 
